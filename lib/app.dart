@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 
 import 'core/theme/app_theme.dart';
@@ -88,7 +89,7 @@ class _SplashScreen extends StatelessWidget {
   }
 }
 
-/// Uygulama işareti: cam kapsül içinde çöp kutusu + kalp.
+/// Uygulama logosu (assets/images/logo.svg).
 class _AppMark extends StatelessWidget {
   const _AppMark({this.size = 64});
 
@@ -96,31 +97,10 @@ class _AppMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SvgPicture.asset(
+      'assets/images/logo.svg',
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * 0.32),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: <Color>[Color(0xFF2C2C2E), Color(0xFF0A0A0F)],
-        ),
-        border: Border.all(color: AppColors.glassBorder, width: 0.8),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: AppColors.red.withValues(alpha: 0.22),
-            blurRadius: 40,
-            spreadRadius: 2,
-          ),
-        ],
-      ),
-      alignment: Alignment.center,
-      child: Icon(
-        CupertinoIcons.delete,
-        size: size * 0.44,
-        color: AppColors.textPrimary,
-      ),
     );
   }
 }

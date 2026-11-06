@@ -12,8 +12,8 @@ import 'video_surface.dart';
 
 /// Destedeki tek bir medya kartı.
 ///
-/// Kartın üstünde cam bilgi hapı, video ise ses düğmesi; kaydırma
-/// yüzdesine göre opaklığı artan KALSIN / SİL damgaları bulunur.
+/// Sağ üstte küçük EXIF çipi, video ise sol üstte ses düğmesi bulunur.
+/// Kart içinde blur kullanılmaz; kaydırma sırasında GPU yükü azaltılır.
 class MediaCard extends StatelessWidget {
   const MediaCard({
     super.key,
@@ -28,15 +28,26 @@ class MediaCard extends StatelessWidget {
   final int horizontalPercent;
   final bool isActive;
 
+  static const Color _chipTint = Color(0x73000000);
+
   @override
   Widget build(BuildContext context) {
-    final AppState state = context.watch<AppState>();
-    final int? bytes = state.sizeFor(item.id);
+    final int? bytes = context.select<AppState, int?>(
+      (AppState s) => s.sizeFor(item.id),
+    );
+    final bool muted = context.select<AppState, bool>(
+      (AppState s) => s.videoMuted,
+    );
+    final bool autoplay = context.select<AppState, bool>(
+      (AppState s) => s.autoplayVideos,
+    );
 
-    final double keepProgress =
-        (horizontalPercent / 100).clamp(0.0, 1.0).toDouble();
-    final double trashProgress =
-        (-horizontalPercent / 100).clamp(0.0, 1.0).toDouble();
+    final double keepProgress = (horizontalPercent / 100)
+        .clamp(0.0, 1.0)
+        .toDouble();
+    final double trashProgress = (-horizontalPercent / 100)
+        .clamp(0.0, 1.0)
+        .toDouble();
 
     return RepaintBoundary(
       child: Container(
@@ -44,9 +55,9 @@ class MediaCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(28),
           boxShadow: <BoxShadow>[
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.55),
-              blurRadius: 34,
-              offset: const Offset(0, 18),
+              color: Colors.black.withValues(alpha: 0.45),
+              blurRadius: 20,
+              offset: const Offset(0, 10),
             ),
           ],
         ),
@@ -56,40 +67,33 @@ class MediaCard extends StatelessWidget {
             fit: StackFit.expand,
             children: <Widget>[
               const ColoredBox(color: AppColors.surface),
-              _buildMedia(state),
+              _buildMedia(muted, autoplay),
               const DecoratedBox(
                 decoration: BoxDecoration(gradient: AppGradients.cardScrim),
               ),
               Positioned(
-                top: 14,
-                left: 14,
-                right: 14,
+                top: 12,
+                left: 12,
+                right: 12,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Flexible(child: _buildExifPill(context, bytes)),
-                    const Spacer(),
                     if (item.isVideo && isActive)
                       GlassIconButton(
-                        icon: state.videoMuted
-                            ? LucideIcons.volumeX
-                            : LucideIcons.volume2,
-                        onTap: state.toggleVideoMute,
-                        tooltip: state.videoMuted
-                            ? 'Sesi aç'
-                            : 'Sesi kapat',
-                        size: 38,
-                        iconSize: 17,
+                        icon: muted ? LucideIcons.volumeX : LucideIcons.volume2,
+                        onTap: context.read<AppState>().toggleVideoMute,
+                        tooltip: muted ? 'Sesi aç' : 'Sesi kapat',
+                        size: 34,
+                        iconSize: 15,
+                        tint: _chipTint,
+                        blur: 0,
                       ),
+                    const Spacer(),
+                    _buildInfoChip(bytes),
                   ],
                 ),
               ),
-              Positioned(
-                left: 14,
-                right: 14,
-                bottom: 14,
-                child: _buildBottomRow(bytes),
-              ),
+              Positioned(left: 12, bottom: 12, child: _buildTypePill()),
               SwipeStamp(
                 label: 'KALSIN',
                 color: AppColors.green,
@@ -122,105 +126,73 @@ class MediaCard extends StatelessWidget {
     );
   }
 
-  Widget _buildMedia(AppState state) {
+  Widget _buildMedia(bool muted, bool autoplay) {
     if (!item.isVideo) {
       return MediaArtwork(item: item);
     }
     if (isActive) {
-      return VideoSurface(
-        item: item,
-        muted: state.videoMuted,
-        autoplay: state.autoplayVideos,
-      );
+      return VideoSurface(item: item, muted: muted, autoplay: autoplay);
     }
     return MediaArtwork(item: item);
   }
 
-  Widget _buildExifPill(BuildContext context, int? bytes) {
+  Widget _buildInfoChip(int? bytes) {
+    final String details = item.isVideo
+        ? Fmt.duration(item.duration)
+        : Fmt.resolution(item.width, item.height);
+
     return GlassPill(
-      padding: const EdgeInsets.fromLTRB(11, 8, 12, 9),
-      borderRadius: 16,
+      padding: const EdgeInsets.fromLTRB(9, 6, 10, 6),
+      borderRadius: 12,
+      tint: _chipTint,
+      blur: 0,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.end,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(
-                item.isVideo ? LucideIcons.play : LucideIcons.image,
-                size: 11,
-                color: AppColors.textSecondary,
-              ),
-              const SizedBox(width: 5),
-              Text(
-                bytes == null ? '— MB' : Fmt.bytesCompact(bytes),
-                style: AppText.headline.copyWith(fontSize: 13.5),
-              ),
-            ],
-          ),
-          const SizedBox(height: 3),
           Text(
-            Fmt.date(item.createdAt),
-            style: AppText.footnote.copyWith(fontSize: 11.5),
+            bytes == null ? '— MB' : Fmt.bytesCompact(bytes),
+            style: AppText.footnote.copyWith(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+            ),
           ),
           const SizedBox(height: 1),
           Text(
-            item.isVideo
-                ? '${Fmt.duration(item.duration)}  ·  ${Fmt.megapixels(item.width, item.height)}'
-                : '${Fmt.megapixels(item.width, item.height)}  ·  ${Fmt.resolution(item.width, item.height)}',
-            style: AppText.caption.copyWith(fontSize: 10.5),
+            '${Fmt.date(item.createdAt)}  ·  $details',
+            style: AppText.caption.copyWith(fontSize: 9.5),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildBottomRow(int? bytes) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: <Widget>[
-        GlassPill(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          borderRadius: 12,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(
-                item.isVideo ? LucideIcons.play : LucideIcons.images,
-                size: 10,
-                color: AppColors.textSecondary,
-              ),
-              const SizedBox(width: 5),
-              Text(
-                item.isVideo
-                    ? 'Video  ·  ${Fmt.duration(item.duration)}'
-                    : 'Fotoğraf',
-                style: AppText.footnote.copyWith(
-                  fontSize: 11,
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
+  Widget _buildTypePill() {
+    return GlassPill(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      borderRadius: 11,
+      tint: _chipTint,
+      blur: 0,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(
+            item.isVideo ? LucideIcons.play : LucideIcons.image,
+            size: 10,
+            color: AppColors.textSecondary,
           ),
-        ),
-        const Spacer(),
-        GlassPill(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          borderRadius: 12,
-          child: Text(
-            bytes == null
-                ? Fmt.resolution(item.width, item.height)
-                : Fmt.bytes(bytes),
+          const SizedBox(width: 5),
+          Text(
+            item.isVideo ? 'Video' : 'Fotoğraf',
             style: AppText.footnote.copyWith(
-              fontSize: 11,
+              fontSize: 10.5,
               color: AppColors.textPrimary,
               fontWeight: FontWeight.w600,
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

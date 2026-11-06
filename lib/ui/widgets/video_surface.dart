@@ -68,17 +68,30 @@ class _VideoSurfaceState extends State<VideoSurface> {
         return;
       }
 
-      final File? file = await entity.file;
-      if (!mounted) return;
-      if (file == null) {
-        setState(() => _failed = true);
-        return;
-      }
-
-      final VideoPlayerController controller = VideoPlayerController.file(
-        file,
-        videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+      final VideoPlayerOptions options = VideoPlayerOptions(
+        mixWithOthers: true,
       );
+      final String? mediaUrl = await entity.getMediaUrl();
+      if (!mounted) return;
+
+      final VideoPlayerController controller;
+      if (mediaUrl != null && mediaUrl.startsWith('content://')) {
+        controller = VideoPlayerController.contentUri(
+          Uri.parse(mediaUrl),
+          videoPlayerOptions: options,
+        );
+      } else {
+        final File? file = await entity.file;
+        if (!mounted) return;
+        if (file == null) {
+          setState(() => _failed = true);
+          return;
+        }
+        controller = VideoPlayerController.file(
+          file,
+          videoPlayerOptions: options,
+        );
+      }
       await controller.initialize();
       if (!mounted) {
         await controller.dispose();
@@ -197,10 +210,7 @@ class _VideoSurfaceState extends State<VideoSurface> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: Colors.black.withValues(alpha: 0.42),
-                  border: Border.all(
-                    color: AppColors.glassBorder,
-                    width: 0.8,
-                  ),
+                  border: Border.all(color: AppColors.glassBorder, width: 0.8),
                 ),
                 alignment: Alignment.center,
                 child: const Icon(
@@ -250,24 +260,21 @@ class _VideoSurfaceState extends State<VideoSurface> {
           alignment: Alignment.bottomCenter,
           child: ValueListenableBuilder<VideoPlayerValue>(
             valueListenable: controller,
-            builder: (
-              BuildContext context,
-              VideoPlayerValue value,
-              Widget? child,
-            ) {
-              final int total = value.duration.inMilliseconds;
-              final double progress = total <= 0
-                  ? 0
-                  : (value.position.inMilliseconds / total).clamp(0.0, 1.0);
-              return LinearProgressIndicator(
-                value: progress,
-                minHeight: 2.0,
-                backgroundColor: Colors.transparent,
-                valueColor: const AlwaysStoppedAnimation<Color>(
-                  AppColors.textPrimary,
-                ),
-              );
-            },
+            builder:
+                (BuildContext context, VideoPlayerValue value, Widget? child) {
+                  final int total = value.duration.inMilliseconds;
+                  final double progress = total <= 0
+                      ? 0
+                      : (value.position.inMilliseconds / total).clamp(0.0, 1.0);
+                  return LinearProgressIndicator(
+                    value: progress,
+                    minHeight: 2.0,
+                    backgroundColor: Colors.transparent,
+                    valueColor: const AlwaysStoppedAnimation<Color>(
+                      AppColors.textPrimary,
+                    ),
+                  );
+                },
           ),
         ),
       ],

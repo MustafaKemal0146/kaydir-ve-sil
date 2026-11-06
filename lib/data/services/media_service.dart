@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -41,8 +40,7 @@ class MediaService {
   /// Cihazdaki tüm albümler (Tüm Galeri + Kamera + WhatsApp + Screenshots...).
   Future<List<AssetPathEntity>> loadAlbums({required RequestType type}) async {
     try {
-      final List<AssetPathEntity> paths =
-          await PhotoManager.getAssetPathList(
+      final List<AssetPathEntity> paths = await PhotoManager.getAssetPathList(
         type: type,
         hasAll: true,
         onlyAll: false,
@@ -150,9 +148,7 @@ class MediaService {
     if (entity == null) return 0;
 
     try {
-      final File? file = await entity.file;
-      if (file == null) return 0;
-      final int length = await file.length();
+      final int length = await entity.fileSize;
       _sizes[id] = length;
       return length;
     } catch (error) {
@@ -177,11 +173,9 @@ class MediaService {
     final int step = math.max(1, concurrency);
     for (int i = 0; i < queue.length; i += step) {
       final int end = math.min(i + step, queue.length);
-      await Future.wait<int>(
-        <Future<int>>[
-          for (int j = i; j < end; j++) sizeOf(queue[j]),
-        ],
-      );
+      await Future.wait<int>(<Future<int>>[
+        for (int j = i; j < end; j++) sizeOf(queue[j]),
+      ]);
     }
   }
 
@@ -193,8 +187,7 @@ class MediaService {
   Future<List<String>> deletePermanently(List<String> ids) async {
     if (ids.isEmpty) return <String>[];
     try {
-      final List<String> deleted =
-          await PhotoManager.editor.deleteWithIds(ids);
+      final List<String> deleted = await PhotoManager.editor.deleteWithIds(ids);
       for (final String id in deleted) {
         _sizes.remove(id);
         _entities.remove(id);

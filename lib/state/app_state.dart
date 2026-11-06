@@ -163,8 +163,6 @@ class AppState extends ChangeNotifier {
 
   int? sizeFor(String id) => _sizes[id] ?? _media.cachedSize(id);
 
-  String get filterSummary => '${_sort.shortLabel} • ${_filter.summary}';
-
   // ------------------------------------------------------------------ kur
 
   void _hydrate() {

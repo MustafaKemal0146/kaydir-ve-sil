@@ -19,37 +19,51 @@ class AmbientBackground extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: <Widget>[
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: Alignment(0, -0.15),
-                radius: 1.25,
-                colors: <Color>[AppColors.deepSpace, AppColors.black],
-              ),
-            ),
-          ),
-          const DecoratedBox(
-            decoration: BoxDecoration(gradient: AppGradients.ambientBlue),
-          ),
-          const DecoratedBox(
-            decoration: BoxDecoration(gradient: AppGradients.ambientViolet),
-          ),
-          const DecoratedBox(
-            decoration: BoxDecoration(gradient: AppGradients.ambientRed),
-          ),
-          // Çok ince bir vinyet, kenarları OLED siyahına çeker.
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                radius: 1.35,
-                colors: <Color>[Color(0x00000000), Color(0x99000000)],
-                stops: <double>[0.55, 1.0],
-              ),
-            ),
-          ),
+          const RepaintBoundary(child: _AmbientLayers()),
           if (child != null) child!,
         ],
       ),
+    );
+  }
+}
+
+class _AmbientLayers extends StatelessWidget {
+  const _AmbientLayers();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Stack(
+      fit: StackFit.expand,
+      children: <Widget>[
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: Alignment(0, -0.15),
+              radius: 1.25,
+              colors: <Color>[AppColors.deepSpace, AppColors.black],
+            ),
+          ),
+        ),
+        DecoratedBox(
+          decoration: BoxDecoration(gradient: AppGradients.ambientBlue),
+        ),
+        DecoratedBox(
+          decoration: BoxDecoration(gradient: AppGradients.ambientViolet),
+        ),
+        DecoratedBox(
+          decoration: BoxDecoration(gradient: AppGradients.ambientRed),
+        ),
+        // Çok ince bir vinyet, kenarları OLED siyahına çeker.
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              radius: 1.35,
+              colors: <Color>[Color(0x00000000), Color(0x99000000)],
+              stops: <double>[0.55, 1.0],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

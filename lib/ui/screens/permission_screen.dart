@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:provider/provider.dart';
@@ -25,43 +26,14 @@ class PermissionScreen extends StatelessWidget {
         child: SafeArea(
           child: ContentBounds(
             child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                24,
-                24,
-                24,
-                24 + bottomInset,
-              ),
+              padding: EdgeInsets.fromLTRB(24, 24, 24, 24 + bottomInset),
               child: Column(
                 children: <Widget>[
                   const Spacer(),
-                  Container(
+                  SvgPicture.asset(
+                    'assets/images/logo.svg',
                     width: 96,
                     height: 96,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(32),
-                      gradient: const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: <Color>[Color(0xFF2C2C2E), Color(0xFF0A0A0F)],
-                      ),
-                      border: Border.all(
-                        color: AppColors.glassBorder,
-                        width: 0.8,
-                      ),
-                      boxShadow: <BoxShadow>[
-                        BoxShadow(
-                          color: AppColors.blue.withValues(alpha: 0.28),
-                          blurRadius: 48,
-                          spreadRadius: 4,
-                        ),
-                      ],
-                    ),
-                    alignment: Alignment.center,
-                    child: const Icon(
-                      LucideIcons.images,
-                      size: 42,
-                      color: AppColors.textPrimary,
-                    ),
                   ),
                   const SizedBox(height: 34),
                   const Text(
@@ -73,11 +45,11 @@ class PermissionScreen extends StatelessWidget {
                   Text(
                     denied
                         ? 'İzin kalıcı olarak reddedilmiş. Kaydır ve Sil!, '
-                            'fotoğraflarını temizleyebilmek için galerine '
-                            'erişmeli. Ayarlardan izni açabilirsin.'
+                              'fotoğraflarını temizleyebilmek için galerine '
+                              'erişmeli. Ayarlardan izni açabilirsin.'
                         : 'Fotoğraflarını ve videolarını cihazından hiçbir '
-                            'yere yüklemiyoruz. Her şey telefonunda kalır; '
-                            'sadece kaydırıp temizlemene yardım ederiz.',
+                              'yere yüklemiyoruz. Her şey telefonunda kalır; '
+                              'sadece kaydırıp temizlemene yardım ederiz.',
                     textAlign: TextAlign.center,
                     style: AppText.callout.copyWith(height: 1.45),
                   ),
@@ -89,12 +61,14 @@ class PermissionScreen extends StatelessWidget {
                       children: const <Widget>[
                         _PermissionBullet(
                           icon: LucideIcons.scan,
-                          text: 'Galeri okuma izni: küçük resimleri göstermek için',
+                          text:
+                              'Galeri okuma izni: küçük resimleri göstermek için',
                         ),
                         SizedBox(height: 12),
                         _PermissionBullet(
                           icon: LucideIcons.trash2,
-                          text: 'Silme izni: sadece onay verdiğinde, sistem penceresiyle',
+                          text:
+                              'Silme izni: sadece onay verdiğinde, sistem penceresiyle',
                         ),
                       ],
                     ),

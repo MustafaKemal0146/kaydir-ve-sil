@@ -4,12 +4,14 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_card_swiper/flutter_card_swiper.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/haptics.dart';
+import '../../data/models/app_settings.dart';
 import '../../data/models/media_item.dart';
 import '../../state/app_state.dart';
 import '../widgets/glass.dart';
@@ -60,7 +62,7 @@ class _SwipeScreenState extends State<SwipeScreen> {
           _buildHeader(context, state),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 2, 18, 0),
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
               child: _buildDeck(context, state),
             ),
           ),
@@ -73,13 +75,15 @@ class _SwipeScreenState extends State<SwipeScreen> {
 
   Widget _buildHeader(BuildContext context, AppState state) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
+      padding: const EdgeInsets.fromLTRB(20, 6, 20, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
+              SvgPicture.asset('assets/images/logo.svg', width: 30, height: 30),
+              const SizedBox(width: 10),
               const Expanded(
                 child: Text('Kaydır ve Sil!', style: AppText.largeTitle),
               ),
@@ -118,19 +122,17 @@ class _SwipeScreenState extends State<SwipeScreen> {
                       ),
                       AnimatedSwitcher(
                         duration: const Duration(milliseconds: 260),
-                        transitionBuilder: (
-                          Widget child,
-                          Animation<double> animation,
-                        ) {
-                          return FadeTransition(
-                            opacity: animation,
-                            child: SizeTransition(
-                              sizeFactor: animation,
-                              axis: Axis.horizontal,
-                              child: child,
-                            ),
-                          );
-                        },
+                        transitionBuilder:
+                            (Widget child, Animation<double> animation) {
+                              return FadeTransition(
+                                opacity: animation,
+                                child: SizeTransition(
+                                  sizeFactor: animation,
+                                  axis: Axis.horizontal,
+                                  child: child,
+                                ),
+                              );
+                            },
                         child: Text(
                           Fmt.bytesCompact(state.trashBytes),
                           key: ValueKey<int>(state.trashBytes),
@@ -146,27 +148,27 @@ class _SwipeScreenState extends State<SwipeScreen> {
                 ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Row(
             children: <Widget>[
               Flexible(
                 child: GlassPill(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 11,
-                    vertical: 7,
+                    vertical: 6,
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
                       const Icon(
-                        LucideIcons.folder,
+                        LucideIcons.shuffle,
                         size: 11,
                         color: AppColors.textSecondary,
                       ),
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(
-                          state.albumName,
+                          _metaLabel(state),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppText.footnote.copyWith(
@@ -174,22 +176,6 @@ class _SwipeScreenState extends State<SwipeScreen> {
                             fontWeight: FontWeight.w600,
                             fontSize: 11.5,
                           ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        '·',
-                        style: AppText.footnote.copyWith(
-                          color: AppColors.textTertiary,
-                          fontSize: 11.5,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        state.filterSummary,
-                        style: AppText.footnote.copyWith(
-                          color: AppColors.textSecondary,
-                          fontSize: 11.5,
                         ),
                       ),
                     ],
@@ -206,6 +192,16 @@ class _SwipeScreenState extends State<SwipeScreen> {
         ],
       ),
     );
+  }
+
+  /// Sıralama her zaman görünür; albüm ve tür yalnızca seçiliyse eklenir.
+  String _metaLabel(AppState state) {
+    final List<String> parts = <String>[
+      state.sort.shortLabel,
+      if (state.albumId != null) state.albumName,
+      if (state.filter != MediaFilterType.all) state.filter.summary,
+    ];
+    return parts.join('  ·  ');
   }
 
   Widget _buildDeck(BuildContext context, AppState state) {
@@ -242,31 +238,32 @@ class _SwipeScreenState extends State<SwipeScreen> {
       onSwipe: state.handleSwipe,
       onUndo: state.handleUndo,
       onEnd: state.handleDeckEnd,
-      cardBuilder: (
-        BuildContext context,
-        int index,
-        int horizontalPercent,
-        int verticalPercent,
-      ) {
-        if (index >= state.deck.length) {
-          return const SizedBox.shrink();
-        }
-        final MediaItem item = state.deck[index];
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 3),
-          child: MediaCard(
-            item: item,
-            horizontalPercent: horizontalPercent,
-            isActive: index == state.currentIndex,
-          ),
-        );
-      },
+      cardBuilder:
+          (
+            BuildContext context,
+            int index,
+            int horizontalPercent,
+            int verticalPercent,
+          ) {
+            if (index >= state.deck.length) {
+              return const SizedBox.shrink();
+            }
+            final MediaItem item = state.deck[index];
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 3),
+              child: MediaCard(
+                item: item,
+                horizontalPercent: horizontalPercent,
+                isActive: index == state.currentIndex,
+              ),
+            );
+          },
     );
   }
 
   Widget _buildDock(BuildContext context, AppState state) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(26, 18, 26, 4),
+      padding: const EdgeInsets.fromLTRB(30, 8, 30, 0),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -274,7 +271,7 @@ class _SwipeScreenState extends State<SwipeScreen> {
           _DockButton(
             icon: LucideIcons.trash2,
             color: AppColors.red,
-            size: 64,
+            size: 58,
             label: 'Sil',
             onTap: state.hasCards
                 ? () => _swipeTo(CardSwiperDirection.left)
@@ -283,7 +280,7 @@ class _SwipeScreenState extends State<SwipeScreen> {
           _DockButton(
             icon: LucideIcons.undo2,
             color: AppColors.yellow,
-            size: 52,
+            size: 46,
             label: 'Geri Al',
             filled: false,
             onTap: state.canUndo ? _undo : null,
@@ -291,7 +288,7 @@ class _SwipeScreenState extends State<SwipeScreen> {
           _DockButton(
             icon: LucideIcons.heart,
             color: AppColors.green,
-            size: 64,
+            size: 58,
             label: 'Kalsın',
             onTap: state.hasCards
                 ? () => _swipeTo(CardSwiperDirection.right)
@@ -363,11 +360,7 @@ class _DockButton extends StatelessWidget {
                         ),
                       ),
                       alignment: Alignment.center,
-                      child: Icon(
-                        icon,
-                        size: size * 0.36,
-                        color: color,
-                      ),
+                      child: Icon(icon, size: size * 0.36, color: color),
                     ),
                   ),
                 ),
@@ -437,9 +430,9 @@ class _EmptyDeck extends StatelessWidget {
             Text(
               hasSeenHistory
                   ? '“$albumName” içindeki tüm medyaları inceledin. '
-                      'İncelenen geçmişini sıfırlarsan tekrar karşına çıkarlar.'
+                        'İncelenen geçmişini sıfırlarsan tekrar karşına çıkarlar.'
                   : '“$albumName” içinde incelenecek yeni medya kalmadı. '
-                      'Filtreyi değiştirip yenileyebilirsin.',
+                        'Filtreyi değiştirip yenileyebilirsin.',
               textAlign: TextAlign.center,
               style: AppText.callout.copyWith(height: 1.45),
             ),

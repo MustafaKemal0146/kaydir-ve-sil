@@ -34,22 +34,26 @@ class GlassPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final BorderRadius radius = BorderRadius.circular(borderRadius);
 
+    final Widget body = DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        color: gradient == null ? tint : null,
+        gradient: gradient,
+        border: Border.all(color: borderColor, width: 0.8),
+      ),
+      child: Padding(padding: padding, child: child),
+    );
+
     return DecoratedBox(
       decoration: BoxDecoration(borderRadius: radius, boxShadow: boxShadow),
       child: ClipRRect(
         borderRadius: radius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: radius,
-              color: gradient == null ? tint : null,
-              gradient: gradient,
-              border: Border.all(color: borderColor, width: 0.8),
-            ),
-            child: Padding(padding: padding, child: child),
-          ),
-        ),
+        child: blur <= 0
+            ? body
+            : BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+                child: body,
+              ),
       ),
     );
   }
@@ -66,6 +70,7 @@ class GlassIconButton extends StatelessWidget {
     this.color = AppColors.textPrimary,
     this.tint = AppColors.glassFill,
     this.tooltip,
+    this.blur = 18,
   });
 
   final IconData icon;
@@ -75,9 +80,22 @@ class GlassIconButton extends StatelessWidget {
   final Color color;
   final Color tint;
   final String? tooltip;
+  final double blur;
 
   @override
   Widget build(BuildContext context) {
+    final Widget disc = Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: tint,
+        border: Border.all(color: AppColors.glassBorder, width: 0.8),
+      ),
+      alignment: Alignment.center,
+      child: Icon(icon, size: iconSize, color: color),
+    );
+
     final Widget button = Semantics(
       button: true,
       label: tooltip,
@@ -85,20 +103,12 @@ class GlassIconButton extends StatelessWidget {
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
         child: ClipOval(
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-            child: Container(
-              width: size,
-              height: size,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: tint,
-                border: Border.all(color: AppColors.glassBorder, width: 0.8),
-              ),
-              alignment: Alignment.center,
-              child: Icon(icon, size: iconSize, color: color),
-            ),
-          ),
+          child: blur <= 0
+              ? disc
+              : BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+                  child: disc,
+                ),
         ),
       ),
     );
@@ -199,10 +209,7 @@ class SwipeStamp extends StatelessWidget {
                   ),
                 ],
               ),
-              child: Text(
-                label,
-                style: AppText.stamp.copyWith(color: color),
-              ),
+              child: Text(label, style: AppText.stamp.copyWith(color: color)),
             ),
           ),
         ),
