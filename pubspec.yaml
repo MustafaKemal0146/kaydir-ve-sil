@@ -1,0 +1,40 @@
+name: kaydir_ve_sil
+description: "Kaydır ve Sil! — Galerini Tinder gibi kaydırarak temizle."
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.9.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Medya erişimi + Android 11+ scoped storage toplu silme
+  photo_manager: ^3.12.0
+  photo_manager_image_provider: ^2.2.0
+
+  # Tinder tarzı kart destesi (undo + programatik swipe)
+  flutter_card_swiper: ^7.2.0
+
+  # Video oynatma (muted autoplay, 2x hız)
+  video_player: ^2.10.0
+
+  # Yerel kalıcı depolama
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+
+  # Durum yönetimi
+  provider: ^6.1.2
+
+  # İkonlar
+  cupertino_icons: ^1.0.8
+  lucide_icons_flutter: ^4.0.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
