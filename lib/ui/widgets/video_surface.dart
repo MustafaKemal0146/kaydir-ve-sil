@@ -23,11 +23,15 @@ class VideoSurface extends StatefulWidget {
     required this.item,
     required this.muted,
     required this.autoplay,
+    this.progressInset = 0,
   });
 
   final MediaItem item;
   final bool muted;
   final bool autoplay;
+
+  /// İlerleme çubuğunun altından bırakılacak boşluk (kart etiketleri için).
+  final double progressInset;
 
   @override
   State<VideoSurface> createState() => _VideoSurfaceState();
@@ -258,23 +262,33 @@ class _VideoSurfaceState extends State<VideoSurface> {
         ),
         Align(
           alignment: Alignment.bottomCenter,
-          child: ValueListenableBuilder<VideoPlayerValue>(
-            valueListenable: controller,
-            builder:
-                (BuildContext context, VideoPlayerValue value, Widget? child) {
-                  final int total = value.duration.inMilliseconds;
-                  final double progress = total <= 0
-                      ? 0
-                      : (value.position.inMilliseconds / total).clamp(0.0, 1.0);
-                  return LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 2.0,
-                    backgroundColor: Colors.transparent,
-                    valueColor: const AlwaysStoppedAnimation<Color>(
-                      AppColors.textPrimary,
-                    ),
-                  );
-                },
+          child: Padding(
+            padding: EdgeInsets.only(bottom: widget.progressInset),
+            child: ValueListenableBuilder<VideoPlayerValue>(
+              valueListenable: controller,
+              builder:
+                  (
+                    BuildContext context,
+                    VideoPlayerValue value,
+                    Widget? child,
+                  ) {
+                    final int total = value.duration.inMilliseconds;
+                    final double progress = total <= 0
+                        ? 0
+                        : (value.position.inMilliseconds / total).clamp(
+                            0.0,
+                            1.0,
+                          );
+                    return LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 2.0,
+                      backgroundColor: Colors.transparent,
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                        AppColors.textPrimary,
+                      ),
+                    );
+                  },
+            ),
           ),
         ),
       ],

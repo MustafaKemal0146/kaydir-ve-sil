@@ -30,6 +30,7 @@ class MediaArtwork extends StatefulWidget {
 
 class _MediaArtworkState extends State<MediaArtwork> {
   Future<AssetEntity?>? _entity;
+  bool _originalFailed = false;
 
   @override
   void initState() {
@@ -43,11 +44,17 @@ class _MediaArtworkState extends State<MediaArtwork> {
     if (oldWidget.item.id != widget.item.id ||
         oldWidget.thumbnailSize != widget.thumbnailSize) {
       _entity = _resolve();
+      _originalFailed = false;
     }
   }
 
   Future<AssetEntity?> _resolve() {
     return context.read<AppState>().media.entityOf(widget.item.id);
+  }
+
+  void _markOriginalFailed() {
+    if (_originalFailed || !mounted) return;
+    setState(() => _originalFailed = true);
   }
 
   @override
@@ -63,6 +70,7 @@ class _MediaArtworkState extends State<MediaArtwork> {
           );
         }
 
+        // 1. Hızlı yol: foto_manager küçük resmi (RAM dostu, ölçekli).
         return Image(
           image: AssetEntityImageProvider(
             entity,
@@ -72,27 +80,52 @@ class _MediaArtworkState extends State<MediaArtwork> {
           fit: widget.fit,
           gaplessPlayback: true,
           filterQuality: FilterQuality.medium,
-          frameBuilder: (
-            BuildContext context,
-            Widget child,
-            int? frame,
-            bool wasSynchronouslyLoaded,
-          ) {
-            if (wasSynchronouslyLoaded) return child;
-            return AnimatedOpacity(
-              opacity: frame == null ? 0 : 1,
-              duration: const Duration(milliseconds: 240),
-              curve: Curves.easeOut,
-              child: child,
-            );
-          },
-          errorBuilder: (
-            BuildContext context,
-            Object error,
-            StackTrace? stackTrace,
-          ) {
-            return const _ArtworkPlaceholder(loading: false, isVideo: false);
-          },
+          frameBuilder:
+              (
+                BuildContext context,
+                Widget child,
+                int? frame,
+                bool wasSynchronouslyLoaded,
+              ) {
+                if (wasSynchronouslyLoaded) return child;
+                return AnimatedOpacity(
+                  opacity: frame == null ? 0 : 1,
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeOut,
+                  child: child,
+                );
+              },
+          // 2. Yedek yol: küçük resim üretilemezse orijinal görseli çiz.
+          errorBuilder:
+              (BuildContext context, Object error, StackTrace? stackTrace) {
+                if (_originalFailed) {
+                  return const _ArtworkPlaceholder(
+                    loading: false,
+                    isVideo: false,
+                  );
+                }
+                return Image(
+                  image: AssetEntityImageProvider(
+                    entity,
+                    isOriginal: true,
+                    thumbnailSize: null,
+                  ),
+                  fit: widget.fit,
+                  gaplessPlayback: true,
+                  errorBuilder:
+                      (
+                        BuildContext context,
+                        Object error,
+                        StackTrace? stackTrace,
+                      ) {
+                        _markOriginalFailed();
+                        return const _ArtworkPlaceholder(
+                          loading: false,
+                          isVideo: false,
+                        );
+                      },
+                );
+              },
         );
       },
     );

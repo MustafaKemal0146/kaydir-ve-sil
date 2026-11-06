@@ -131,7 +131,12 @@ class MediaCard extends StatelessWidget {
       return MediaArtwork(item: item);
     }
     if (isActive) {
-      return VideoSurface(item: item, muted: muted, autoplay: autoplay);
+      return VideoSurface(
+        item: item,
+        muted: muted,
+        autoplay: autoplay,
+        progressInset: 48,
+      );
     }
     return MediaArtwork(item: item);
   }
