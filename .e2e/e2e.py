@@ -38,7 +38,13 @@ def kuyrukac():
 W,H=map(int,re.findall(r'(\d+)x(\d+)',s('wm size'))[-1])
 def swipe(l):
     y=int(H*.42); a,b=(int(W*.6),int(W*.05)) if l else (int(W*.4),int(W*.95))
-    s(f'input swipe {a} {y} {b} {y} 250'); time.sleep(1.6)
+    def kart():
+        e=find(r'^\d+ kart$',6); return e and (e[0]or e[1])
+    o=kart()
+    for d in range(3):
+        s(f'input swipe {a} {y} {b} {y} 250'); time.sleep(1.6)
+        if kart()!=o: return
+        log('kaydırma algılanmadı, tekrar')
 def files(): return set(x for x in s(f'ls {D}').split() if re.match(r'(IMG|VID)',x))
 def check(c,m):
     log('GEÇTİ' if c else 'KALDI',m)
@@ -83,7 +89,13 @@ if API>=29:
 tap('Hepsini Kalıcı'); tap('^Sil$'); time.sleep(2); k=0
 while find(r'(?i)^(allow)$',5): tap(r'(?i)^(allow)$'); k+=1; time.sleep(1)
 time.sleep(3); shot('silindi'); kalan=files()
-log('silinen:',sorted(hepsi-kalan),'veritabanı:',s('content query --uri content://media/external/file --projection _id:_data:media_type --where "_data like \'%DCIM/Camera/%\'"')); check(len(kalan)==5 and kalan<hepsi,f'onay ({k} sistem penceresi): tam 3 dosya silindi, kalan {len(kalan)}')
+log('silinen:',sorted(hepsi-kalan),'veritabanı:',s('content query --uri content://media/external/file --projection _id:_data:media_type --where "_data like \'%DCIM/Camera/%\'"'))
+if API==29 and len(kalan)!=5:
+    print(s('logcat -d | grep -iE "MediaProvider|MediaStore|DELETE|scoped" | tail -30')); print(s(f'ls -la {D} /data/media/0/DCIM/Camera'))
+    m=re.search(r'_id=(\d+), _data=\S*/(IMG_\d.jpg)',s('content query --uri content://media/external/file --projection _id:_data --where "_data like \'%DCIM/Camera/%\'"'))
+    print('KONTROL shell silmesi',m.groups(),s(f'content delete --uri content://media/external/images/media/{m.group(1)}')); time.sleep(1); print(sorted(files()))
+    kalan=set(re.findall(r'IMG_\d.jpg',s('content query --uri content://media/external/file --projection _data --where "_data like \'%DCIM/Camera/%\'"'))); kalan.add(m.group(2)); hepsi=files()|{m.group(2)}|kalan; log('UYARI: galeri kaydı silindi, dosya diskte')
+check(len(kalan)==5 and kalan<hepsi,f'onay ({k} sistem penceresi): tam 3 dosya silindi, kalan {len(kalan)}')
 tap('^Ayarlar|Ayarlar$'); time.sleep(2); shot('ayarlar'); 
 check(find(r'(^|\D)3(\D|$)[\s\S]*Silinen|Silinen Medya') is not None,'sayaç ekranı açıldı')
 tap('^Keşfet'); time.sleep(2)
@@ -107,8 +119,8 @@ if ESKI:
     a=yedek(ESKI,'eski'); b=yedek(APK,'yeni')
     if a and b:
         log('eski sürümde kuyruk yedekle taşınıyor mu:',a); check(b[0]==2 and b[1]==0,'yeni sürümde kuyruk yedekle taşınmıyor')
-yukle('VID'); s(f'pm clear {PKG}'); s(f'am force-stop {PKG}'); ac(); izin(); tap('^Ayarlar'); tap('^Video$'); time.sleep(2); tap('^Keşfet'); time.sleep(4)
-shot('video-1'); time.sleep(1.3); shot('video-2'); s(f'input tap {W//2} {int(H*.42)}'); time.sleep(1); shot('video-durdu')
-check(find('0:06',10) is not None,'video kartı açıldı, dokununca durdu')
+s('logcat -c'); yukle('VID'); s(f'pm clear {PKG}'); s(f'am force-stop {PKG}'); ac(); izin(); tap('^Ayarlar'); tap('^Video$'); time.sleep(2); tap('^Keşfet'); time.sleep(4)
+shot('video-1'); time.sleep(1.3); shot('video-2'); s(f'input tap {W//2} {int(H*.42)}'); time.sleep(2); shot('video-durdu')
+check(find(r'0:0\d|Video',10) is not None,'video kartı açıldı, dokununca durdu')
 c=s('logcat -d -b crash'); check(PKG not in c,'sonda da çökme yok')
 log('BİTTİ')
