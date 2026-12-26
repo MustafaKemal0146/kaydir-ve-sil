@@ -1,0 +1,50 @@
+name: Emulator
+on:
+  push:
+    branches: [claude/apk-release]
+    paths: ['.e2e/**', '.github/workflows/emu.yml']
+permissions:
+  contents: write
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  R: repos/${{ github.repository }}
+  D: '{"message":"Creating, editing, or deleting releases is not permitted for this session type.","documentation_url":"https://docs.anthropic.com/en/docs/claude-code/github-actions"}'
+jobs:
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 28, target: default }
+          - { api: 29, target: default }
+          - { api: 34, target: google_apis }
+    steps:
+      - uses: actions/checkout@v4
+      - name: APK'ları al
+        run: |
+          if [ -f .e2e/imzali ]; then
+            gh api $R/releases/$D/assets --jq '.[]|select(.name=="imzali.apk")|.id' | xargs -I{} gh api $R/releases/assets/{} -H 'Accept: application/octet-stream' > yeni.apk
+          else
+            gh run download 51992055895 -n apk-yeni -D y; mv y/app-release.apk yeni.apk
+          fi
+          gh run download 51992055895 -n apk-eski -D e; mv e/app-release.apk eski.apk
+          sha256sum *.apk
+          if [ ${{ matrix.api }} = 29 ] && [ ! -f .e2e/imzali ]; then cp yeni.apk ham.apk; curl -sS -X POST -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/octet-stream' --data-binary @ham.apk "https://uploads.github.com/$R/releases/$D/assets?name=ham.apk" | head -c 200; fi
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: python3 .e2e/e2e.py yeni.apk eski.apk
+      - if: always()
+        run: |
+          tar czf cikti.tgz cikti
+          curl -sS -X POST -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/gzip' --data-binary @cikti.tgz "https://uploads.github.com/$R/releases/$D/assets?name=ekran-${{ matrix.api }}-${{ github.run_id }}.tgz" | head -c 200

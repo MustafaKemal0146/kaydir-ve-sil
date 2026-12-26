@@ -31,6 +31,10 @@ def tap(p,t=20):
     if not e:
         shot('BULUNAMADI'); print([x for x in dump() if x[0] or x[1]]); raise SystemExit(f'bulunamadı: {p}')
     a,b,c,d=map(int,re.findall(r'-?\d+',e[3])); s(f'input tap {(a+c)//2} {(b+d)//2}'); time.sleep(1.5); return e
+def kuyrukac():
+    for p in (r'^Kuyruk',r'\d+ Dosya'):
+        tap(p); time.sleep(1.5)
+        if find('Silme Kuyruğu',4): return
 W,H=map(int,re.findall(r'(\d+)x(\d+)',s('wm size'))[-1])
 def swipe(l):
     y=int(H*.42); a,b=(int(W*.6),int(W*.05)) if l else (int(W*.4),int(W*.95))
@@ -38,7 +42,7 @@ def swipe(l):
 def files(): return set(x for x in s(f'ls {D}').split() if re.match(r'(IMG|VID)',x))
 def check(c,m):
     log('GEÇTİ' if c else 'KALDI',m)
-    if not c: shot('KALDI'); raise SystemExit(1)
+    if not c: shot('KALDI'); print([x for x in dump() if x[0] or x[1]]); raise SystemExit(1)
 def izin():
     for _ in range(4):
         e=find(r'(?i)permission_allow_all_button|permission_allow_button|^allow all$|^allow$|Allow access to all',8)
@@ -57,13 +61,13 @@ def kuyruk():
     return int(re.search(r'(\d+) Dosya',e[0]+e[1]).group(1)) if e else 0
 
 yukle(); hepsi=files(); check(len(hepsi)==9,f'9 örnek dosya yüklendi')
-print(sh('install','-r',APK)); s('logcat -c'); ac(); shot('izin'); izin(); check(find('Keşfet') is not None,'izin sonrası ana ekran açıldı'); time.sleep(3); shot('kaydir')
+print(sh('install','-r',APK)); s('logcat -c'); ac(); shot('izin'); izin(); check(find('Keşfet',40) is not None,'izin sonrası ana ekran açıldı'); check(find(r'\d+ kart',30) is not None,'kartlar yüklendi'); time.sleep(5); shot('kaydir')
 for l in (1,1,0,1): swipe(l)
 check(kuyruk()==3,f'3 sola 1 sağa: kuyrukta 3 dosya'); shot('kuyruk3')
 check(files()==hepsi,'kaydırma hiçbir dosyayı silmedi')
 tap('^Geri Al'); time.sleep(1); check(kuyruk()==2,'Geri Al son kararı geri aldı'); swipe(1); check(kuyruk()==3,'yeniden 3')
 s(f'am force-stop {PKG}'); ac(); check(kuyruk()==3,'uygulama kapanıp açılınca kuyruk korundu')
-tap(r'\d+ Dosya'); time.sleep(2); shot('silme-kuyrugu')
+kuyrukac(); shot('silme-kuyrugu')
 tap('Hepsini Kalıcı'); shot('onay'); tap('^Vazgeç'); check(files()==hepsi,'Vazgeç: dosya silinmedi')
 SYS=r'(?i)^(allow|deny|don.t allow|permission_allow|permission_deny)|android:id/button[12]|permission_(allow|deny)'
 if API>=29:
