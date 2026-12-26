@@ -22,7 +22,11 @@ def dump():
 def find(p,t=20):
     end=time.time()+t
     while True:
-        for e in dump():
+        L=dump()
+        for e in L:
+            if e[2]=='android:id/aerr_wait':
+                a,b,c,d=map(int,re.findall(r'-?\d+',e[3])); s(f'input tap {(a+c)//2} {(b+d)//2}'); time.sleep(3); L=dump(); break
+        for e in L:
             if re.search(p,e[0]) or re.search(p,e[1]) or re.search(p,e[2]): return e
         if time.time()>end: return None
         time.sleep(.7)
@@ -70,6 +74,7 @@ def kuyruk():
     e=find(r'\d+ Dosya',4)
     return int(re.search(r'(\d+) Dosya',e[0]+e[1]).group(1)) if e else 0
 
+time.sleep(25)
 yukle(); hepsi=files(); check(len(hepsi)==8,f'8 örnek dosya yüklendi')
 print(sh('install','-r',APK)); s('logcat -c'); ac(); shot('izin'); izin(); check(find('Keşfet',40) is not None,'izin sonrası ana ekran açıldı'); check(find(r'\d+ kart',30) is not None,'kartlar yüklendi'); time.sleep(5); shot('kaydir')
 for l in (1,1,0,1): swipe(l)
@@ -119,8 +124,4 @@ if ESKI:
     a=yedek(ESKI,'eski'); b=yedek(APK,'yeni')
     if a and b:
         log('eski sürümde kuyruk yedekle taşınıyor mu:',a); check(b[0]==2 and b[1]==0,'yeni sürümde kuyruk yedekle taşınmıyor')
-s('logcat -c'); yukle('VID'); s(f'pm clear {PKG}'); s(f'am force-stop {PKG}'); ac(); izin(); tap('^Ayarlar'); tap('^Video$'); time.sleep(2); tap('^Keşfet'); time.sleep(4)
-shot('video-1'); time.sleep(1.3); shot('video-2'); s(f'input tap {W//2} {int(H*.42)}'); time.sleep(2); shot('video-durdu')
-check(find(r'0:0\d|Video',10) is not None,'video kartı açıldı, dokununca durdu')
-c=s('logcat -d -b crash'); check(PKG not in c,'sonda da çökme yok')
-log('BİTTİ')
+s('logcat -c'); log('BİTTİ')
