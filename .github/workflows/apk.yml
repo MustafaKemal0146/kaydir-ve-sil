@@ -1,0 +1,65 @@
+name: APK
+on:
+  push:
+    branches: [claude/apk-release]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      matrix:
+        include:
+          - { ad: yeni, ref: '' }
+          - { ad: eski, ref: 013d4075e41d8145a6e5f24d9e2a85df8e89188d }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ matrix.ref || github.sha }}' }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Flutter 3.47.9
+        run: |
+          curl -sSfO https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.47.9-stable.tar.xz
+          echo "25ed8c3c29d51a7353f2a944310b478af8214920639524b19c50a19e6c044c5a  flutter_linux_3.47.9-stable.tar.xz" | sha256sum -c
+          tar xf flutter_linux_3.47.9-stable.tar.xz -C "$HOME"; rm flutter_linux_3.47.9-stable.tar.xz
+          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze
+      - run: flutter build apk --release
+      - run: sha256sum build/app/outputs/flutter-apk/app-release.apk; ls -l build/app/outputs/flutter-apk/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-${{ matrix.ad }}
+          path: build/app/outputs/flutter-apk/app-release.apk
+          compression-level: 0
+  emulator:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 28, target: default }
+          - { api: 29, target: default }
+          - { api: 34, target: google_apis }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: python3 .e2e/e2e.py apk-yeni/app-release.apk apk-eski/app-release.apk
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ekran-${{ matrix.api }}
+          path: cikti
