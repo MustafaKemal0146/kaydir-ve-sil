@@ -66,15 +66,26 @@ Bu yüzden kuyruk Android yedeğine ve telefondan telefona aktarıma girmez; yen
 
 ## İndir
 
-1. [Releases](../../releases) sayfasından en yeni `.apk` dosyasını telefonuna indir.
+1. [Releases](../../releases/latest) sayfasından `.apk` dosyasını telefonuna indir.
 2. Dosyayı aç. Android sorarsa tarayıcına ya da dosya yöneticine "bilinmeyen uygulama yükleme" izni ver.
 3. Uygulamayı aç, galeri iznini ver, kaydırmaya başla.
 
 Android 7.0 ve üstü gerekir. İndirdiğin dosyanın bozulmadığını `sha256sum` ile sürüm sayfasındaki özete bakarak doğrulayabilirsin.
 
+## Ne denendi
+
+v1.0.0 APK'sı emülatörde, örnek dosyalarla denendi. Gerçek telefonda henüz denenmedi.
+
+| | Android 9 | Android 10 | Android 14 |
+|---|:---:|:---:|:---:|
+| Kaydırma, geri alma, kuyruğun korunması | ✅ | ✅ | ✅ |
+| Vazgeçince ya da reddedince dosyalar durur | ✅ | ✅ | ✅ |
+| Onaylayınca yalnızca kuyruktaki dosyalar silinir | ✅ | ⚠️ | ✅ |
+| Kuyruk yedekle taşınmaz | ✅ | ✅ | ✅ |
+
 ## Bilinen sorunlar
 
-- **Android 10:** silinen dosya galeriden kalkar ama telefonda yer kaplamaya devam eder. Android 9'da silme doğru çalışır.
+- **Android 10:** silinen dosya galeriden kalkar ama telefonda yer kaplamaya devam eder. Android 9 ve 14'te silme doğru çalışır.
 - **Kart üzerindeki video:** oynarken dokununca durmaz; durdurmak için kuyruktan tam ekran açman gerekir.
 
 <a id="izinler"></a>
