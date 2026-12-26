@@ -30,8 +30,7 @@ silmez; silme işlemi, sen kuyruğu gözden geçirip onayladığında yapılır.
 | **Sola kaydır** ya da 🗑 | Dosya silme kuyruğuna eklenir, telefonda durmaya devam eder |
 | **Sağa kaydır** ya da 💚 | "Kalsın" olarak işaretlenir, bir daha karşına çıkmaz |
 | **Geri Al** | Son kararı geri alır; art arda basarak daha geriye gidebilirsin |
-| **Videoya dokun** | Oynatır ya da durdurur |
-| **Videoya basılı tut** | 2× hızda oynatır |
+| **Kuyruktaki dosyaya dokun** | Tam ekran açar; fotoğrafı yakınlaştırabilirsin |
 
 ## Özellikler
 
@@ -52,22 +51,31 @@ silmez; silme işlemi, sen kuyruğu gözden geçirip onayladığında yapılır.
 | Android sürümü | Sistem onayı |
 |---|---|
 | 11 ve üstü | Bütün dosyalar için tek pencere |
-| 10 | Android gerekli görürse dosya başına ayrı pencere |
+| 10 | Her dosya için ayrı pencere ([bilinen sorun](#bilinen-sorunlar)) |
 | 7, 8 ve 9 | Yok; uygulamanın kendi onayı son adımdır |
 
 Sistem onayını reddedersen kuyruk olduğu gibi kalır. Yalnızca gerçekten silinen dosyalar kuyruktan düşer.
 
 > [!WARNING]
 > Silinen dosyalar galerinin çöp kutusuna gitmez, **geri getirilemez**. Onaylamadan önce kuyruğa bir kez daha bak.
-> Telefon değiştirdikten ya da yedekten geri yükledikten sonra eski kuyruğu kullanma; önce **Tümünü Kurtar** ile boşalt.
-> Kuyruk dosyaları Android'in verdiği numarayla tanır ve bu numaralar yeni telefonda başka dosyalara ait olabilir.
+
+Kuyruk dosyaları Android'in verdiği numarayla tanır ve bu numaralar başka telefonda başka dosyalara ait olabilir.
+Bu yüzden kuyruk Android yedeğine ve telefondan telefona aktarıma girmez; yeni telefonda boş başlar.
 
 <a id="indir"></a>
 
 ## İndir
 
-APK dosyaları [Releases](../../releases) sayfasında yayınlanır. Henüz yayınlanmış bir sürüm yok; o zamana kadar
-uygulamayı [kaynaktan derleyebilirsin](#kaynaktan-derle).
+1. [Releases](../../releases) sayfasından en yeni `.apk` dosyasını telefonuna indir.
+2. Dosyayı aç. Android sorarsa tarayıcına ya da dosya yöneticine "bilinmeyen uygulama yükleme" izni ver.
+3. Uygulamayı aç, galeri iznini ver, kaydırmaya başla.
+
+Android 7.0 ve üstü gerekir. İndirdiğin dosyanın bozulmadığını `sha256sum` ile sürüm sayfasındaki özete bakarak doğrulayabilirsin.
+
+## Bilinen sorunlar
+
+- **Android 10:** silinen dosya galeriden kalkar ama telefonda yer kaplamaya devam eder. Android 9'da silme doğru çalışır.
+- **Kart üzerindeki video:** oynarken dokununca durmaz; durdurmak için kuyruktan tam ekran açman gerekir.
 
 <a id="izinler"></a>
 
@@ -79,8 +87,9 @@ uygulamayı [kaynaktan derleyebilirsin](#kaynaktan-derle).
 | `READ_MEDIA_VISUAL_USER_SELECTED` | Android 14 ve üstünde yalnızca seçtiğin medyaya izin verebilmen |
 | `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE` | Android 12 ve altında medyayı okumak ve silmek |
 | `ACCESS_MEDIA_LOCATION` | Fotoğraf detayları için ayrılmış; uygulama şu an konum bilgisini okumuyor |
+| `ACCESS_NETWORK_STATE`, `WAKE_LOCK` | Video oynatıcı kütüphanesiyle gelir |
 
-**Gizlilik:** Uygulamanın kodunda hiçbir ağ isteği yok, medyan hiçbir yere yüklenmez. Telefonda yalnızca kararların
+**Gizlilik:** Uygulama internet izni istemez, medyan hiçbir yere yüklenmez. Telefonda yalnızca kararların
 (dosya kimlikleri), silme kuyruğu, ayarlar ve sayaç saklanır.
 
 ## Kaynaktan derle
@@ -95,8 +104,8 @@ flutter run                   # bağlı telefonda dene
 flutter build apk --release   # build/app/outputs/flutter-apk/app-release.apk
 ```
 
-Şu an release derlemesi debug anahtarıyla imzalanır. Kendi telefonunda denemek için yeterlidir; farklı bilgisayarda
-derlenen APK'lar ise birbirinin üstüne güncelleme olarak kurulamaz.
+Kendi derlemen debug anahtarıyla imzalanır ve yayınlanan APK'nın üstüne kurulamaz. Kalıcı anahtarın varsa
+`android/key.properties` dosyasına `storeFile`, `storePassword`, `keyAlias` ve `keyPassword` yaz; bu dosya depoya girmez.
 
 <details>
 <summary><b>Kod yapısı</b></summary>
