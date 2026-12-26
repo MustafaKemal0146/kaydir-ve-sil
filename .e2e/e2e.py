@@ -15,7 +15,7 @@ def shot(t):
     open(f'{OUT}/{API}-{n[0]:02d}-{t}.png','wb').write(subprocess.run(['adb','exec-out','screencap','-p'],capture_output=True).stdout)
 def dump():
     for _ in range(6):
-        s('uiautomator dump /sdcard/u.xml'); x=s('cat /sdcard/u.xml'); i=x.find('<?xml')
+        s('rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml'); x=s('cat /sdcard/u.xml'); i=x.find('<?xml')
         try: return [(e.get('text')or'',e.get('content-desc')or'',e.get('resource-id')or'',e.get('bounds')) for e in ET.fromstring(x[i:].encode()).iter('node')]
         except Exception: time.sleep(1)
     return []
@@ -30,7 +30,7 @@ def tap(p,t=20):
     e=find(p,t)
     if not e:
         shot('BULUNAMADI'); print([x for x in dump() if x[0] or x[1]]); raise SystemExit(f'bulunamadı: {p}')
-    a,b,c,d=map(int,re.findall(r'-?\d+',e[3])); s(f'input tap {(a+c)//2} {(b+d)//2}'); time.sleep(1.5); return e
+    a,b,c,d=map(int,re.findall(r'-?\d+',e[3])); s(f'input tap {(a+c)//2} {(b+d)//2}'); time.sleep(1.2); return e
 def kuyrukac():
     for p in (r'^Kuyruk',r'\d+ Dosya'):
         tap(p); time.sleep(1.5)
@@ -50,17 +50,21 @@ def izin():
         tap(r'(?i)permission_allow_all_button|permission_allow_button|^allow all$|^allow$|Allow access to all'); time.sleep(1)
         if find('Keşfet',4): return
 def ac(): s(f'am start -W -n {PKG}/.MainActivity'); time.sleep(4)
-def yukle():
-    s(f'mkdir -p {D}')
-    for f in sorted(os.listdir('.e2e/medya')): sh('push',f'.e2e/medya/{f}',f'{D}/{f}')
+def yukle(tur='IMG'):
+    for _ in range(40):
+        s(f'mkdir -p {D}')
+        if 'TAMAM' in s(f'touch {D}/.x && rm {D}/.x && echo TAMAM'): break
+        time.sleep(3)
+    M=[f for f in sorted(os.listdir('.e2e/medya')) if f.startswith(tur)]
+    for f in M: sh('push',f'.e2e/medya/{f}',f'{D}/{f}')
     if API>=29: s('content call --uri content://media --method scan_volume --arg external_primary')
-    for f in os.listdir('.e2e/medya'): s(f'am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file://{D}/{f}')
+    for f in M: s(f'am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file://{D}/{f}')
     time.sleep(5)
 def kuyruk():
     e=find(r'\d+ Dosya',4)
     return int(re.search(r'(\d+) Dosya',e[0]+e[1]).group(1)) if e else 0
 
-yukle(); hepsi=files(); check(len(hepsi)==9,f'9 örnek dosya yüklendi')
+yukle(); hepsi=files(); check(len(hepsi)==8,f'8 örnek dosya yüklendi')
 print(sh('install','-r',APK)); s('logcat -c'); ac(); shot('izin'); izin(); check(find('Keşfet',40) is not None,'izin sonrası ana ekran açıldı'); check(find(r'\d+ kart',30) is not None,'kartlar yüklendi'); time.sleep(5); shot('kaydir')
 for l in (1,1,0,1): swipe(l)
 check(kuyruk()==3,f'3 sola 1 sağa: kuyrukta 3 dosya'); shot('kuyruk3')
@@ -79,12 +83,9 @@ if API>=29:
 tap('Hepsini Kalıcı'); tap('^Sil$'); time.sleep(2); k=0
 while find(r'(?i)^(allow)$',5): tap(r'(?i)^(allow)$'); k+=1; time.sleep(1)
 time.sleep(3); shot('silindi'); kalan=files()
-check(len(kalan)==6 and kalan<hepsi,f'onay ({k} sistem penceresi): tam 3 dosya silindi, kalan 6'); log('silinen:',sorted(hepsi-kalan))
+log('silinen:',sorted(hepsi-kalan),'veritabanı:',s('content query --uri content://media/external/file --projection _id:_data:media_type --where "_data like \'%DCIM/Camera/%\'"')); check(len(kalan)==5 and kalan<hepsi,f'onay ({k} sistem penceresi): tam 3 dosya silindi, kalan {len(kalan)}')
 tap('^Ayarlar|Ayarlar$'); time.sleep(2); shot('ayarlar'); 
 check(find(r'(^|\D)3(\D|$)[\s\S]*Silinen|Silinen Medya') is not None,'sayaç ekranı açıldı')
-if any('VID' in f for f in kalan):
-    tap('^Video$'); time.sleep(3); tap('^Keşfet'); time.sleep(4); shot('video-1'); time.sleep(2); shot('video-2')
-    tap('^Ayarlar'); tap('^Tümü$'); time.sleep(2)
 tap('^Keşfet'); time.sleep(2)
 c=s('logcat -d -b crash'); check(PKG not in c,'çökme kaydı yok'); open(f'{OUT}/{API}-logcat.txt','w').write(s('logcat -d -s flutter AndroidRuntime'))
 
@@ -106,4 +107,8 @@ if ESKI:
     a=yedek(ESKI,'eski'); b=yedek(APK,'yeni')
     if a and b:
         log('eski sürümde kuyruk yedekle taşınıyor mu:',a); check(b[0]==2 and b[1]==0,'yeni sürümde kuyruk yedekle taşınmıyor')
+yukle('VID'); s(f'pm clear {PKG}'); s(f'am force-stop {PKG}'); ac(); izin(); tap('^Ayarlar'); tap('^Video$'); time.sleep(2); tap('^Keşfet'); time.sleep(4)
+shot('video-1'); time.sleep(1.3); shot('video-2'); s(f'input tap {W//2} {int(H*.42)}'); time.sleep(1); shot('video-durdu')
+check(find('0:06',10) is not None,'video kartı açıldı, dokununca durdu')
+c=s('logcat -d -b crash'); check(PKG not in c,'sonda da çökme yok')
 log('BİTTİ')
